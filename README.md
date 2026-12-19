@@ -3,32 +3,13 @@
 An end-to-end Medallion Architecture (Bronze, Silver, Gold) data engineering pipeline built in **Databricks** using **PySpark** and **Delta Lake** to process user profiles and FinTech lifecycle events (`signup`, `kyc_submitted`, `kyc_approved`, `first_deposit`, and `transaction_completed`).
 
 ## Architecture Overview
-Raw Data (Users & Events)
-│
-▼
-┌─────────────────────┐
-│   BRONZE LAYER      │  Raw ingestion into Unity Catalog Delta Tables
-│  - bronze_users     │  (1,000 user records)
-│  - bronze_events    │  (4,062 raw lifecycle events)
-└─────────┬───────────┘
-│
-▼
-┌─────────────────────┐
-│   SILVER LAYER      │  Data Quality, Deduplication & Standardization
-│  - silver_users     │  - Primary key null checks & string normalization
-│  - silver_events    │  - Removed 50 duplicate event_id records (4,012 clean)
-│                     │  - Filtered invalid negative amounts while preserving
-│                     │    non-monetary lifecycle events
-└─────────┬───────────┘
-│
-▼
-┌─────────────────────┐
-│    GOLD LAYER       │  Business Aggregations & Analytics-Ready Tables
-│  - gold_user_360    │  - User-level GMV, transaction counts & tier segmentation
-│  - gold_funnel      │  - Onboarding funnel conversion metrics
-│  - gold_daily_kpis  │  - Daily transaction volume, GMV & failure rate tracking
-└─────────────────────┘
+## Architecture Overview
 
+| Layer | Unity Catalog Tables | Key Transformations & Business Logic |
+| :--- | :--- | :--- |
+| **Bronze (Raw)** | `bronze_users` (1,000 rows)<br>`bronze_events` (4,062 rows) | Raw ingestion of user profiles and FinTech lifecycle events into Delta format with ingestion timestamps. |
+| **Silver (Cleaned)** | `silver_users` (1,000 rows)<br>`silver_events` (4,012 rows) | Primary key null checks, string normalization (`trim`, case standardization), deduplication of 50 duplicate `event_id` records, and domain-aware filtering (`amount >= 0` or `NULL`) to preserve non-monetary events. |
+| **Gold (Curated)** | `gold_user_360_summary`<br>`gold_onboarding_funnel`<br>`gold_daily_revenue_kpis` | User-level GMV & tier segmentation (`High Value`, `Active`, `KYC Verified - No Deposit`, `Drop-off`), onboarding funnel conversion rates, and daily transaction/failure KPIs. |
 
 ## Key Data Engineering Highlights
 
